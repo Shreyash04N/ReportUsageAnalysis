@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kibana Package Generator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; color: #222; min-height: 100vh; padding: 2rem 1rem; }
+  .container { max-width: 820px; margin: 0 auto; }
+  .header { margin-bottom: 2rem; }
+  .header h1 { font-size: 22px; font-weight: 700; color: #1a1a2e; margin-bottom: 4px; }
+  .header p { font-size: 14px; color: #666; }
+
+  .steps { display: flex; align-items: center; margin-bottom: 2rem; }
+  .step { display: flex; flex-direction: column; align-items: center; flex: 1; }
+  .step-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; border: 2px solid #ccc; background: #fff; color: #999; z-index: 1; }
+  .step-circle.active { border-color: #1D9E75; background: #e1f5ee; color: #0f6e56; }
+  .step-circle.done { border-color: #1D9E75; background: #1D9E75; color: #fff; }
+  .step-label { font-size: 11px; color: #999; margin-top: 5px; white-space: nowrap; }
+  .step-label.active { color: #0f6e56; font-weight: 700; }
+  .step-line { flex: 1; height: 2px; background: #ddd; }
+  .step-line.done { background: #1D9E75; }
+
+  .card { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; padding: 1.5rem; margin-bottom: 1.5rem; }
+
+  .upload-zone { border: 2px dashed #aaa; border-radius: 10px; padding: 3rem 2rem; text-align: center; cursor: pointer; transition: all .2s; background: #fafafa; margin-bottom: 1.25rem; }
+  .upload-zone:hover, .upload-zone.drag { border-color: #1D9E75; background: #e1f5ee; }
+  .upload-zone .icon { font-size: 40px; display: block; margin-bottom: 10px; }
+  .upload-zone h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; color: #333; }
+  .upload-zone p { font-size: 13px; color: #777; }
+
+  .file-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 8px; background: #fafafa; }
+  .file-icon { font-size: 20px; }
+  .file-name { flex: 1; font-size: 14px; font-weight: 500; }
+  .file-size { font-size: 12px; color: #888; }
+  .file-tech { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 5px; }
+  .tech-COLUMNAR { background: #d1fae5; color: #065f46; }
+  .tech-SSRS { background: #dbeafe; color: #1d4ed8; }
+  .tech-YSR { background: #fef3c7; color: #92400e; }
+  .tech-UNKNOWN { background: #f3f4f6; color: #6b7280; }
+  .remove-btn { background: none; border: none; cursor: pointer; font-size: 18px; color: #aaa; line-height: 1; padding: 2px 6px; }
+  .remove-btn:hover { color: #e24b4a; }
+
+  .btn { padding: 10px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all .15s; }
+  .btn-primary { background: #1D9E75; color: #fff; }
+  .btn-primary:hover { background: #0f6e56; }
+  .btn-primary:disabled { background: #aaa; cursor: not-allowed; }
+  .btn-secondary { background: #fff; color: #444; border: 1px solid #ddd; }
+  .btn-secondary:hover { background: #f4f4f4; }
+  .btn-download { background: #1a1a2e; color: #fff; font-size: 15px; padding: 12px 28px; }
+  .btn-download:hover { background: #2d2d4e; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1rem; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 1.25rem; }
+  .stat-card { background: #f4f6f9; border-radius: 8px; padding: 14px; }
+  .stat-label { font-size: 12px; color: #777; margin-bottom: 4px; }
+  .stat-val { font-size: 22px; font-weight: 700; color: #1a1a2e; }
+
+  .filter-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid #ddd; background: #f4f6f9; color: #555; }
+  .filter-btn.active { background: #1D9E75; color: #fff; border-color: #1D9E75; }
+
+  .table-wrap { border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; margin-bottom: 1.25rem; }
+  .table-scroll { overflow-x: auto; max-height: 320px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: #f4f6f9; position: sticky; top: 0; }
+  th { padding: 10px 12px; text-align: left; font-weight: 600; font-size: 12px; color: #555; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f0f0f0; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #fafafa; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+  .tag.SSRS { background: #dbeafe; color: #1d4ed8; }
+  .tag.COLUMNAR { background: #d1fae5; color: #065f46; }
+  .tag.YSR { background: #fef3c7; color: #92400e; }
+  .tag.UNKNOWN { background: #f3f4f6; color: #6b7280; }
+  .table-footer { padding: 8px 12px; font-size: 12px; color: #888; background: #f9f9f9; border-top: 1px solid #e5e7eb; }
+
+  .sql-box { background: #1a1a2e; color: #a8e6cf; font-family: 'Courier New', monospace; font-size: 12px; padding: 14px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.9; margin-bottom: 1.25rem; white-space: pre; }
+
+  .error-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 16px; margin-bottom: 1.25rem; font-size: 13px; color: #b91c1c; }
+
+  .info-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 14px 16px; margin-top: 1.25rem; }
+  .info-box h4 { font-size: 13px; color: #1d4ed8; margin-bottom: 8px; }
+  .info-box ul { padding-left: 18px; font-size: 13px; color: #3b82f6; line-height: 2; }
+
+  .file-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.25rem; }
+  .file-badge { font-size: 12px; padding: 4px 10px; border-radius: 6px; font-weight: 600; }
+
+  .success-screen { text-align: center; padding: 2.5rem 1rem; }
+  .success-icon { font-size: 56px; display: block; margin-bottom: 1rem; }
+  .success-screen h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .success-screen p { font-size: 14px; color: #666; margin-bottom: 1.5rem; }
+  .next-steps { background: #f4f6f9; border-radius: 10px; padding: 1.25rem; text-align: left; max-width: 460px; margin: 0 auto 2rem; }
+  .next-steps h4 { font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+  .next-step-item { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; font-size: 13px; color: #555; }
+  .step-num { min-width: 22px; height: 22px; border-radius: 50%; background: #1D9E75; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .section-title { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>📦 Kibana Package Generator</h1>
+    <p>Upload Kibana CSV exports → technology auto-detected from filename → download ready-to-load SQL package</p>
+  </div>
+
+  <div class="steps">
+    <div class="step"><div class="step-circle active" id="sc1">1</div><div class="step-label active" id="sl1">Upload files</div></div>
+    <div class="step-line" id="line1"></div>
+    <div class="step"><div class="step-circle" id="sc2">2</div><div class="step-label" id="sl2">Preview & verify</div></div>
+    <div class="step-line" id="line2"></div>
+    <div class="step"><div class="step-circle" id="sc3">3</div><div class="step-label" id="sl3">Download package</div></div>
+  </div>
+
+  <div class="error-box" id="errorBox" style="display:none"></div>
+
+  <!-- STEP 1 -->
+  <div id="step1">
+    <div class="card">
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <span class="icon">☁️</span>
+        <h3>Drop your Kibana CSV files here or click to browse</h3>
+        <p>Upload all your exported files at once — SQL, SSRS, and YSR exports together</p>
+      </div>
+      <input type="file" id="fileInput" multiple accept=".csv,.txt" style="display:none">
+
+      <div id="fileList"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="generateBtn" onclick="processFiles()" disabled>Generate package →</button>
+        <button class="btn btn-secondary" onclick="clearFiles()">Clear all</button>
+      </div>
+
+      <div class="info-box">
+        <h4>ℹ️ How technology is detected — from the filename</h4>
+        <ul>
+          <li>Filename contains <b>SQL</b> → every row in that file = <b>COLUMNAR</b></li>
+          <li>Filename contains <b>SSRS</b> → every row in that file = <b>SSRS</b></li>
+          <li>Filename contains <b>YSR</b> → every row in that file = <b>YSR</b></li>
+          <li>Source column is always set to <b>Kibana</b></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div id="step2" style="display:none">
+    <div class="card">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="file-badges" id="fileBadges"></div>
+
+      <p class="section-title">Filter by technology:</p>
+      <div class="filter-row">
+        <button class="filter-btn active" onclick="setFilter('ALL',this)">ALL</button>
+        <button class="filter-btn" onclick="setFilter('COLUMNAR',this)">COLUMNAR</button>
+        <button class="filter-btn" onclick="setFilter('SSRS',this)">SSRS</button>
+        <button class="filter-btn" onclick="setFilter('YSR',this)">YSR</button>
+        <button class="filter-btn" onclick="setFilter('UNKNOWN',this)">UNKNOWN</button>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-scroll">
+          <table>
+            <thead><tr>
+              <th>Path (sPath)</th>
+              <th>Count</th>
+              <th>Technology</th>
+              <th>Source</th>
+              <th>From file</th>
+            </tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="table-footer" id="tableFooter"></div>
+      </div>
+
+      <p class="section-title">Sample SQL (first 5 INSERT statements):</p>
+      <div class="sql-box" id="sqlPreview"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-download" onclick="downloadPackage()">⬇ Download Package3_KibanaExports.pkg</button>
+        <button class="btn btn-secondary" onclick="resetTool()">↺ Start over</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div id="step3" style="display:none">
+    <div class="card">
+      <div class="success-screen">
+        <span class="success-icon">✅</span>
+        <h2>Package downloaded!</h2>
+        <p>Your <b>Package3_KibanaExports.pkg</b> is ready to load into your database.</p>
+        <div class="next-steps">
+          <h4>Next steps:</h4>
+          <div class="next-step-item"><div class="step-num">1</div>Load Package1_STANDARDREPORTFILESTABLE.pkg</div>
+          <div class="next-step-item"><div class="step-num">2</div>Load Package2_REPLACESTRING.pkg</div>
+          <div class="next-step-item"><div class="step-num">3</div>Load the downloaded Package3_KibanaExports.pkg</div>
+          <div class="next-step-item"><div class="step-num">4</div>Load rs_sql_ReportAnalysisTool_Voyager8.txt as a SQL report</div>
+          <div class="next-step-item"><div class="step-num">5</div>Run with your Reports Path and #Months Back filter</div>
+        </div>
+        <button class="btn btn-primary" style="font-size:15px;padding:12px 28px" onclick="resetTool()">Process more files</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+const PACKAGE_TEMPLATE = `//NOTES
+CREATED BY  : DINESH JAGTAP
+This Package will Create KibanaReports Table.
+Create Kibana Export from Dasboards add Technology and Source column and create Insert query.
+//END NOTES
+
+//SQL
+IF EXISTS(SELECT 1 from SYSOBJECTS WHERE NAME = 'KibanaReports')
+DROP TABLE KibanaReports
+GO
+CREATE TABLE KibanaReports (SPATH varchar(1000),Times int,Technology Varchar(10) ,sSource Varchar(10))
+CREATE INDEX idx_sPath ON KibanaReports (SPATH);
+GO
+/*Add INSERT Queries Below This Section*/
+__INSERTS__
+
+//END SQL`;
+
+let allFiles = [], allRows = [], generatedPkg = '';
+
+// --- Detect technology from filename ---
+function detectTechFromFilename(filename) {
+  const u = filename.toUpperCase();
+  if (u.includes('_SQL_') || u.includes('_SQL.') || u.startsWith('SQL') || u.includes('SQL_REPORTS') || u.includes('SQL_R')) return 'COLUMNAR';
+  if (u.includes('SSRS')) return 'SSRS';
+  if (u.includes('YSR')) return 'YSR';
+  // fallback: check for SQL anywhere
+  if (u.includes('SQL')) return 'COLUMNAR';
+  return 'UNKNOWN';
+}
+
+function techColor(t) {
+  return {COLUMNAR:'#d1fae5|#065f46', SSRS:'#dbeafe|#1d4ed8', YSR:'#fef3c7|#92400e', UNKNOWN:'#f3f4f6|#6b7280'}[t] || '#f3f4f6|#6b7280';
+}
+
+// --- File handling ---
+document.getElementById('fileInput').addEventListener('change', function(e) { addFiles(e.target.files); this.value=''; });
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); addFiles(e.dataTransfer.files); });
+
+function addFiles(fileList) {
+  const valid = Array.from(fileList).filter(f => f.name.match(/\.(csv|txt)$/i));
+  const bad = Array.from(fileList).filter(f => !f.name.match(/\.(csv|txt)$/i));
+  if (bad.length) showError('Unsupported file(s): ' + bad.map(f=>f.name).join(', ') + '. Please use .csv or .txt files.');
+  const existing = new Set(allFiles.map(f=>f.name));
+  valid.forEach(f => { if (!existing.has(f.name)) allFiles.push(f); });
+  renderFileList();
+}
+
+function renderFileList() {
+  const el = document.getElementById('fileList');
+  if (!allFiles.length) { el.innerHTML=''; document.getElementById('generateBtn').disabled=true; return; }
+  el.innerHTML = allFiles.map((f,i) => {
+    const tech = detectTechFromFilename(f.name);
+    const [bg, fg] = techColor(tech).split('|');
+    return `<div class="file-item">
+      <span class="file-icon">📄</span>
+      <span class="file-name">${f.name}</span>
+      <span class="file-size">${(f.size/1024).toFixed(1)} KB</span>
+      <span class="file-tech" style="background:${bg};color:${fg}">${tech}</span>
+      <button class="remove-btn" onclick="removeFile(${i})" title="Remove">×</button>
+    </div>`;
+  }).join('');
+  document.getElementById('generateBtn').disabled = false;
+}
+
+function removeFile(i) { allFiles.splice(i,1); renderFileList(); }
+function clearFiles() { allFiles=[]; renderFileList(); hideError(); }
+
+// --- CSV parsing ---
+function splitLine(line) {
+  const r=[]; let c='', q=false;
+  for (const ch of line) {
+    if (ch==='"') { q=!q; }
+    else if (ch===',' && !q) { r.push(c.trim().replace(/^"|"$/g,'')); c=''; }
+    else c+=ch;
+  }
+  r.push(c.trim().replace(/^"|"$/g,''));
+  return r;
+}
+
+function parseCSVText(text, filename) {
+  const tech = detectTechFromFilename(filename);
+  const lines = text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim());
+  if (lines.length < 2) return { rows:[], error:'File appears empty.' };
+
+  const hdrs = splitLine(lines[0]).map(h=>h.toLowerCase().trim());
+  const pi = hdrs.findIndex(h => ['spath','path','scriptfilename'].some(k=>h.includes(k)));
+  const ci = hdrs.findIndex(h => ['scount','count','times'].some(k=>h.includes(k)));
+
+  if (pi<0 || ci<0) return { rows:[], error:`Cannot detect required columns in "${filename}". Found: ${hdrs.join(', ')}` };
+
+  const rows=[];
+  for (let i=1; i<lines.length; i++) {
+    const cols = splitLine(lines[i]);
+    if (!cols[pi] || !cols[pi].trim()) continue;
+    rows.push({ spath: cols[pi].trim(), times: parseInt(cols[ci])||0, technology: tech, source:'Kibana', _file: filename });
+  }
+  return { rows, error:null };
+}
+
+function sanitize(v) { return String(v||'').replace(/'/g,"''"); }
+
+// --- Process all files ---
+async function processFiles() {
+  hideError();
+  const btn = document.getElementById('generateBtn');
+  btn.disabled=true; btn.textContent='Processing…';
+  const all=[];
+  for (const file of allFiles) {
+    try {
+      const text = await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=e=>res(e.target.result); r.onerror=()=>rej(); r.readAsText(file); });
+      const {rows, error} = parseCSVText(text, file.name);
+      if (error) { showError(error); btn.disabled=false; btn.textContent='Generate package →'; return; }
+      all.push(...rows);
+    } catch(e) { showError('Failed to read: '+file.name); btn.disabled=false; btn.textContent='Generate package →'; return; }
+  }
+  if (!all.length) { showError('No valid data rows found.'); btn.disabled=false; btn.textContent='Generate package →'; return; }
+
+  allRows = all;
+  const inserts = allRows.map(r=>`INSERT INTO KibanaReports VALUES ('${sanitize(r.spath)}',${r.times},'${r.technology}','${r.source}')`).join('\n');
+  generatedPkg = PACKAGE_TEMPLATE.replace('__INSERTS__', inserts);
+  buildPreview();
+  goToStep(2);
+  btn.disabled=false; btn.textContent='Generate package →';
+}
+
+// --- Preview ---
+function buildPreview() {
+  const techCounts = allRows.reduce((a,r)=>{ a[r.technology]=(a[r.technology]||0)+1; return a; },{});
+  const fileCounts = allRows.reduce((a,r)=>{ a[r._file]=(a[r._file]||0)+1; return a; },{});
+  const totalExec = allRows.reduce((s,r)=>s+r.times,0);
+
+  document.getElementById('statsGrid').innerHTML = [
+    {label:'Total rows', val:allRows.length.toLocaleString()},
+    {label:'Total executions', val:totalExec.toLocaleString()},
+    {label:'COLUMNAR', val:(techCounts.COLUMNAR||0).toLocaleString()},
+    {label:'SSRS', val:(techCounts.SSRS||0).toLocaleString()},
+    {label:'YSR', val:(techCounts.YSR||0).toLocaleString()},
+  ].map(c=>`<div class="stat-card"><div class="stat-label">${c.label}</div><div class="stat-val">${c.val}</div></div>`).join('');
+
+  document.getElementById('fileBadges').innerHTML = Object.entries(fileCounts).map(([name,count])=>{
+    const tech=detectTechFromFilename(name);
+    const [bg,fg]=techColor(tech).split('|');
+    return `<span class="file-badge" style="background:${bg};color:${fg}">📄 ${name} → ${tech} (${count} rows)</span>`;
+  }).join('');
+
+  renderTable('ALL');
+  document.getElementById('sqlPreview').textContent = allRows.slice(0,5)
+    .map(r=>`INSERT INTO KibanaReports VALUES ('${sanitize(r.spath)}',${r.times},'${r.technology}','${r.source}')`)
+    .join('\n');
+}
+
+function setFilter(f,btn) {
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable(f);
+}
+
+function renderTable(f) {
+  const rows = f==='ALL' ? allRows : allRows.filter(r=>r.technology===f);
+  const show = rows.slice(0,200);
+  document.getElementById('tableBody').innerHTML = show.map(r=>`
+    <tr>
+      <td style="font-family:monospace;font-size:11px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.spath}">${r.spath}</td>
+      <td>${r.times.toLocaleString()}</td>
+      <td><span class="tag ${r.technology}">${r.technology}</span></td>
+      <td style="color:#888">${r.source}</td>
+      <td style="font-size:11px;color:#aaa;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r._file}">${r._file}</td>
+    </tr>`).join('');
+  document.getElementById('tableFooter').textContent = rows.length>200 ? `Showing first 200 of ${rows.length} rows` : `${rows.length} rows`;
+}
+
+function downloadPackage() {
+  const blob=new Blob([generatedPkg],{type:'text/plain'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='Package3_KibanaExports.pkg';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  goToStep(3);
+}
+
+function goToStep(n) {
+  [1,2,3].forEach(i=>{ document.getElementById('step'+i).style.display=i===n?'':'none'; });
+  [1,2,3].forEach(i=>{
+    const c=document.getElementById('sc'+i), l=document.getElementById('sl'+i);
+    c.className='step-circle'+(i<n?' done':i===n?' active':'');
+    c.textContent=i<n?'✓':i;
+    l.className='step-label'+(i===n?' active':'');
+  });
+  document.getElementById('line1').className='step-line'+(n>1?' done':'');
+  document.getElementById('line2').className='step-line'+(n>2?' done':'');
+}
+
+function resetTool() { allFiles=[]; allRows=[]; generatedPkg=''; renderFileList(); hideError(); goToStep(1); }
+function showError(msg) { const el=document.getElementById('errorBox'); el.innerHTML='⚠️ '+msg; el.style.display=''; }
+function hideError() { document.getElementById('errorBox').style.display='none'; }
+</script>
+</body>
+</html>
